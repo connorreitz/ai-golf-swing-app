@@ -37,8 +37,8 @@
 - `server/src/index.test.ts` - Unit tests for server entry point
 - `server/src/handlers/analyzeSwing.ts` - Handler for swing analysis requests
 - `server/src/handlers/analyzeSwing.test.ts` - Unit tests for analyzeSwing handler
-- `server/src/services/claude.ts` - Claude Vision API integration service
-- `server/src/services/claude.test.ts` - Unit tests for Claude service
+- `server/src/services/gemini.ts` - Gemini API integration service for video analysis
+- `server/src/services/gemini.test.ts` - Unit tests for Gemini service
 - `server/src/prompts/swingAnalysis.ts` - Golf swing analysis prompt template
 - `server/src/types/index.ts` - Server TypeScript type definitions
 - `server/.env.example` - Environment variables template (API keys)
@@ -46,8 +46,8 @@
 ### Notes
 
 - Unit tests should typically be placed alongside the code files they are testing (e.g., `MyComponent.tsx` and `MyComponent.test.tsx` in the same directory).
-- Use `npx jest [optional/path/to/test/file]` to run tests. Running without a path executes all tests found by the Jest configuration.
-- The MCP server requires a Claude API key stored in environment variables (never commit `.env` files).
+- Use `npx vitest run [optional/path/to/test/file]` to run tests. Running without a path executes all tests. Use `npx vitest` for watch mode.
+- The MCP server requires a Gemini API key stored in environment variables (never commit `.env` files).
 - Mobile app requires camera and motion sensor permissions configured in `app.json`.
 
 ## Instructions for Completing Tasks
@@ -61,30 +61,30 @@ Update the file after completing each sub-task, not just after completing an ent
 
 ## Tasks
 
-- [ ] 0.0 Create feature branch
-  - [ ] 0.1 Create and checkout a new branch for this feature (`git checkout -b feature/golf-swing-mvp`)
+- [x] 0.0 Create feature branch
+  - [x] 0.1 Create and checkout a new branch for this feature (`git checkout -b feature/golf-swing-mvp`)
 
-- [ ] 1.0 Project Setup & Configuration
-  - [ ] 1.1 Initialize a new Expo project with TypeScript template (`npx create-expo-app@latest --template expo-template-blank-typescript`)
-  - [ ] 1.2 Install mobile app dependencies: `expo-camera`, `expo-sensors`, `expo-av`, and `expo-file-system`
-  - [ ] 1.3 Create the folder structure: `src/screens`, `src/components`, `src/hooks`, `src/services`, `src/context`, `src/types`, `src/utils`, `src/constants`
-  - [ ] 1.4 Configure `app.json` with camera and motion sensor permissions for iOS and Android
-  - [ ] 1.5 Create `src/types/index.ts` with TypeScript interfaces for Session, SwingData, FeedbackResponse, and AppStatus
-  - [ ] 1.6 Create `src/constants/index.ts` with status states, colors, and API endpoint configuration
-  - [ ] 1.7 Initialize the MCP server project in `server/` directory with Node.js and TypeScript
-  - [ ] 1.8 Install server dependencies: `@anthropic-ai/sdk`, `@modelcontextprotocol/sdk`, `express`, `cors`, `dotenv`
-  - [ ] 1.9 Create `server/.env.example` with required environment variables (ANTHROPIC_API_KEY, PORT)
-  - [ ] 1.10 Configure Jest for both mobile app and server testing
+- [x] 1.0 Project Setup & Configuration
+  - [x] 1.1 Initialize a new Expo project with TypeScript template (`npx create-expo-app@latest --template expo-template-blank-typescript`)
+  - [x] 1.2 Install mobile app dependencies: `expo-camera`, `expo-sensors`, `expo-av`, and `expo-file-system`
+  - [x] 1.3 Create the folder structure: `src/screens`, `src/components`, `src/hooks`, `src/services`, `src/context`, `src/types`, `src/utils`, `src/constants`
+  - [x] 1.4 Configure `app.json` with camera and motion sensor permissions for iOS and Android
+  - [x] 1.5 Create `src/types/index.ts` with TypeScript interfaces for Session, SwingData, FeedbackResponse, and AppStatus
+  - [x] 1.6 Create `src/constants/index.ts` with status states, colors, and API endpoint configuration
+  - [x] 1.7 Initialize the MCP server project in `server/` directory with Node.js and TypeScript
+  - [x] 1.8 Install server dependencies: `@google/generative-ai`, `@modelcontextprotocol/sdk`, `express`, `cors`, `dotenv`
+  - [x] 1.9 Create `server/.env.example` with required environment variables (ANTHROPIC_API_KEY, PORT)
+  - [x] 1.10 Configure Vitest for both mobile app and server testing
 
-- [ ] 2.0 Camera Preview & Video Recording Implementation
-  - [ ] 2.1 Create `src/hooks/useCamera.ts` hook to manage camera permissions and state
-  - [ ] 2.2 Implement camera permission request flow with user-friendly error handling
-  - [ ] 2.3 Create `src/components/CameraPreview.tsx` component with live camera feed display
-  - [ ] 2.4 Implement video recording start/stop functionality in the useCamera hook
-  - [ ] 2.5 Create `src/utils/video.ts` with function to convert recorded video to base64 format
-  - [ ] 2.6 Implement video segment extraction to isolate swing footage (trim to swing duration)
-  - [ ] 2.7 Add camera flip functionality (front/back) with back camera as default
-  - [ ] 2.8 Write unit tests for useCamera hook and video utilities
+- [x] 2.0 Camera Preview & Video Recording Implementation
+  - [x] 2.1 Create `src/hooks/useCamera.ts` hook to manage camera permissions and state
+  - [x] 2.2 Implement camera permission request flow with user-friendly error handling
+  - [x] 2.3 Create `src/components/CameraPreview.tsx` component with live camera feed display
+  - [x] 2.4 Implement video recording start/stop functionality in the useCamera hook
+  - [x] 2.5 Create `src/utils/video.ts` with function to convert recorded video to base64 format
+  - [x] 2.6 Implement video segment extraction to isolate swing footage (trim to swing duration)
+  - [x] 2.7 Add camera flip functionality (front/back) with back camera as default
+  - [x] 2.8 Write unit tests for useCamera hook and video utilities
 
 - [ ] 3.0 Swing Detection System
   - [ ] 3.1 Create `src/hooks/useSwingDetection.ts` hook using expo-sensors accelerometer/gyroscope
@@ -97,42 +97,41 @@ Update the file after completing each sub-task, not just after completing an ent
   - [ ] 3.8 Integrate swing detection with video recording (auto-start/stop recording around swing)
   - [ ] 3.9 Write unit tests for swing detection logic
 
-- [ ] 4.0 MCP Server Development (Claude Vision API Integration)
-  - [ ] 4.1 Create `server/src/index.ts` with MCP server initialization and configuration
-  - [ ] 4.2 Create `server/src/prompts/swingAnalysis.ts` with the golf-specific analysis prompt template
-  - [ ] 4.3 Create `server/src/services/claude.ts` with Claude Vision API client integration
-  - [ ] 4.4 Implement video frame extraction from base64 video for Claude Vision API
-  - [ ] 4.5 Create `server/src/handlers/analyzeSwing.ts` MCP tool handler for swing analysis
-  - [ ] 4.6 Implement request validation (check for valid video data, size limits)
-  - [ ] 4.7 Implement response parsing to extract structured feedback from Claude's response
-  - [ ] 4.8 Add error handling with user-friendly error messages for API failures
-  - [ ] 4.9 Create `server/src/types/index.ts` with request/response type definitions
-  - [ ] 4.10 Add request logging for debugging and monitoring
-  - [ ] 4.11 Write unit tests for handlers and Claude service (mock API responses)
+- [x] 4.0 MCP Server Development (Gemini Video API Integration)
+  - [x] 4.1 Create `server/src/index.ts` with MCP server initialization and configuration
+  - [x] 4.2 Create `server/src/prompts/swingAnalysis.ts` with the golf-specific analysis prompt template
+  - [x] 4.3 Create `server/src/services/gemini.ts` with Gemini API client integration for direct video upload
+  - [x] 4.4 Create `server/src/handlers/analyzeSwing.ts` MCP tool handler for swing analysis
+  - [x] 4.5 Implement request validation (check for valid video data, size limits)
+  - [x] 4.6 Implement response parsing to extract structured feedback from Gemini's response
+  - [x] 4.7 Add error handling with user-friendly error messages for API failures
+  - [x] 4.8 Create `server/src/types/index.ts` with request/response type definitions
+  - [x] 4.9 Add request logging for debugging and monitoring
+  - [x] 4.10 Write unit tests for handlers and Gemini service (mock API responses)
 
-- [ ] 5.0 Mobile App API Integration & State Management
-  - [ ] 5.1 Create `src/context/SessionContext.tsx` with session state (status, feedback, error)
-  - [ ] 5.2 Define session state machine: Idle → Ready → Detecting → Analyzing → Feedback → Ready
-  - [ ] 5.3 Create `src/services/api.ts` with function to send video to MCP server
-  - [ ] 5.4 Implement network connectivity check before API calls
-  - [ ] 5.5 Add timeout handling for API requests (15 second timeout as per requirements)
-  - [ ] 5.6 Implement retry logic for failed API calls with exponential backoff
-  - [ ] 5.7 Connect swing detection completion to automatic API submission
-  - [ ] 5.8 Update session state based on API response (success → Feedback, error → Error state)
-  - [ ] 5.9 Write unit tests for API service and SessionContext
+- [x] 5.0 Mobile App API Integration & State Management
+  - [x] 5.1 Create `src/context/SessionContext.tsx` with session state (status, feedback, error)
+  - [x] 5.2 Define session state machine: Idle → Ready → Detecting → Analyzing → Feedback → Ready
+  - [x] 5.3 Create `src/services/api.ts` with function to send video to MCP server
+  - [x] 5.4 Implement network connectivity check before API calls
+  - [x] 5.5 Add timeout handling for API requests (15 second timeout as per requirements)
+  - [x] 5.6 Implement retry logic for failed API calls with exponential backoff
+  - [x] 5.7 Connect swing detection completion to automatic API submission
+  - [x] 5.8 Update session state based on API response (success → Feedback, error → Error state)
+  - [x] 5.9 Write unit tests for API service and SessionContext
 
-- [ ] 6.0 Feedback Display UI & User Experience
-  - [ ] 6.1 Create `src/components/StatusBadge.tsx` component with all status states and colors
-  - [ ] 6.2 Create `src/components/FeedbackDisplay.tsx` with scrollable feedback area
-  - [ ] 6.3 Style feedback as bullet points with clear, readable typography
-  - [ ] 6.4 Create `src/components/SessionButton.tsx` for Start/Stop session toggle
-  - [ ] 6.5 Create `src/screens/MainScreen.tsx` with the complete layout (camera, status, feedback, button)
-  - [ ] 6.6 Implement loading state with spinner/animation while analyzing
-  - [ ] 6.7 Implement error state with "Tap to Retry" functionality
-  - [ ] 6.8 Add smooth transitions between status states
-  - [ ] 6.9 Ensure feedback area scrolls properly for longer feedback text
-  - [ ] 6.10 Test UI on different screen sizes and orientations (portrait primary)
-  - [ ] 6.11 Write unit tests for UI components
+- [x] 6.0 Feedback Display UI & User Experience
+  - [x] 6.1 Create `src/components/StatusBadge.tsx` component with all status states and colors
+  - [x] 6.2 Create `src/components/FeedbackDisplay.tsx` with scrollable feedback area
+  - [x] 6.3 Style feedback as bullet points with clear, readable typography
+  - [x] 6.4 Create `src/components/SessionButton.tsx` for Start/Stop session toggle
+  - [x] 6.5 Create `src/screens/MainScreen.tsx` with the complete layout (camera, status, feedback, button)
+  - [x] 6.6 Implement loading state with spinner/animation while analyzing
+  - [x] 6.7 Implement error state with "Tap to Retry" functionality
+  - [x] 6.8 Add smooth transitions between status states
+  - [x] 6.9 Ensure feedback area scrolls properly for longer feedback text
+  - [x] 6.10 Test UI on different screen sizes and orientations (portrait primary)
+  - [x] 6.11 Write unit tests for UI components
 
 - [ ] 7.0 End-to-End Testing & Polish
   - [ ] 7.1 Test complete flow: Start session → Swing detected → Analysis → Feedback displayed
