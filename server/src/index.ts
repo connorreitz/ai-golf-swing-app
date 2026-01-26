@@ -128,7 +128,7 @@ function startHttpServer(): void {
 
   // Middleware
   app.use(cors());
-  app.use(express.json({ limit: '25mb' })); // Allow large video payloads
+  app.use(express.json({ limit: '30mb' })); // Allow large video payloads
 
   // Health check endpoint
   app.get('/health', (_req, res) => {

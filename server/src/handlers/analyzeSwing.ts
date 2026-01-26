@@ -53,13 +53,6 @@ export async function handleAnalyzeSwing(
   const swingId = randomUUID();
   const startTime = Date.now();
 
-  logger.info('Received swing analysis request', {
-    swingId,
-    sessionId: request.sessionId,
-    mimeType: request.mimeType || 'video/mp4',
-    videoSizeEstimate: Math.round((request.videoBase64.length * 3) / 4),
-  });
-
   // Validate the request
   const validation = validateRequest(request);
   if (!validation.valid) {
@@ -72,6 +65,13 @@ export async function handleAnalyzeSwing(
       },
     };
   }
+
+  logger.info('Received swing analysis request', {
+    swingId,
+    sessionId: request.sessionId,
+    mimeType: request.mimeType || 'video/mp4',
+    videoSizeEstimate: Math.round((request.videoBase64.length * 3) / 4),
+  });
 
   try {
     // Call Gemini to analyze the video
