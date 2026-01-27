@@ -9,7 +9,7 @@ let model: GenerativeModel | null = null;
 export function initializeGemini(apiKey: string): void {
   genAI = new GoogleGenerativeAI(apiKey);
   model = genAI.getGenerativeModel({
-    model: 'gemini-1.5-flash',
+    model: 'gemini-2.0-flash',
     systemInstruction: SWING_ANALYSIS_SYSTEM_INSTRUCTION,
   });
   logger.info('Gemini client initialized');

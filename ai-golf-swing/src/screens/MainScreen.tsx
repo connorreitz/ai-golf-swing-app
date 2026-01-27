@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useRef, useEffect, useState } from 'react';
 import {
   StyleSheet,
   View,
@@ -8,12 +8,14 @@ import {
   SafeAreaView,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { CameraPreview } from '../components/CameraPreview';
+import { CameraPreview, CameraPreviewRef } from '../components/CameraPreview';
 import { StatusBadge } from '../components/StatusBadge';
 import { FeedbackDisplay } from '../components/FeedbackDisplay';
 import { SessionButton } from '../components/SessionButton';
+import { SwingDetectedIndicator } from '../components/SwingDetectedIndicator';
 import { useSession } from '../context/SessionContext';
 import { useSwingAnalysis } from '../hooks/useSwingAnalysis';
+import { useSwingDetection } from '../hooks/useSwingDetection';
 import { RecordingResult } from '../hooks/useCamera';
 import { COLORS } from '../constants';
 
@@ -23,45 +25,109 @@ export function MainScreen(): React.ReactElement {
     startSession,
     stopSession,
     startRecording,
+    startDetecting,
     clearError,
     resetToReady,
   } = useSession();
 
   const { submitSwingForAnalysis } = useSwingAnalysis();
+  const cameraRef = useRef<CameraPreviewRef>(null);
+  const [showSwingDetected, setShowSwingDetected] = useState(false);
+
+  // Handle swing start - triggered by swing detection
+  const handleSwingStart = useCallback(() => {
+    setShowSwingDetected(true);
+    startRecording();
+
+    // Start camera recording
+    if (cameraRef.current?.isReady && !cameraRef.current?.isRecording) {
+      cameraRef.current.startRecording();
+    }
+  }, [startRecording]);
+
+  // Handle swing end - triggered by swing detection
+  const handleSwingEnd = useCallback(() => {
+    setShowSwingDetected(false);
+
+    // Stop camera recording - this will trigger onRecordingComplete
+    if (cameraRef.current?.isRecording) {
+      cameraRef.current.stopRecording();
+    }
+  }, []);
+
+  const {
+    detectionState,
+    startDetection,
+    stopDetection,
+    resetDetection,
+  } = useSwingDetection(handleSwingStart, handleSwingEnd);
 
   // Handle recording complete - submit for analysis
   const handleRecordingComplete = useCallback(
     async (result: RecordingResult) => {
+      setShowSwingDetected(false);
       await submitSwingForAnalysis(result);
     },
     [submitSwingForAnalysis]
   );
 
+  // Start/stop swing detection based on session state
+  useEffect(() => {
+    if (state.isSessionActive && state.status === 'ready') {
+      startDetection();
+      startDetecting();
+    } else if (!state.isSessionActive || state.status === 'feedback' || state.status === 'error') {
+      stopDetection();
+    }
+  }, [state.isSessionActive, state.status, startDetection, stopDetection, startDetecting]);
+
+  // Reset detection when returning to ready state
+  useEffect(() => {
+    if (state.status === 'ready' && detectionState === 'cooldown') {
+      // Allow the cooldown to complete naturally
+    }
+  }, [state.status, detectionState]);
+
   // Handle session toggle
   const handleSessionToggle = useCallback(() => {
     if (state.isSessionActive) {
       stopSession();
+      stopDetection();
     } else {
       startSession();
     }
-  }, [state.isSessionActive, startSession, stopSession]);
+  }, [state.isSessionActive, startSession, stopSession, stopDetection]);
 
-  // Handle manual capture (for testing without swing detection)
+  // Handle manual capture (fallback when auto-detection fails)
   const handleManualCapture = useCallback(() => {
-    if (state.status === 'ready') {
+    if (state.status === 'ready' || state.status === 'detecting') {
+      setShowSwingDetected(true);
       startRecording();
+
+      if (cameraRef.current?.isReady && !cameraRef.current?.isRecording) {
+        cameraRef.current.startRecording();
+
+        // Auto-stop after 8 seconds for manual capture
+        setTimeout(() => {
+          if (cameraRef.current?.isRecording) {
+            cameraRef.current.stopRecording();
+          }
+        }, 8000);
+      }
     }
   }, [state.status, startRecording]);
 
   // Handle retry on error
   const handleRetry = useCallback(() => {
     clearError();
-  }, [clearError]);
+    resetDetection();
+  }, [clearError, resetDetection]);
 
   // Handle continue after feedback
   const handleContinue = useCallback(() => {
     resetToReady();
-  }, [resetToReady]);
+    resetDetection();
+  }, [resetToReady, resetDetection]);
 
   // Render loading overlay
   const renderLoadingOverlay = () => {
@@ -98,6 +164,7 @@ export function MainScreen(): React.ReactElement {
 
   // Render feedback overlay
   const renderFeedbackOverlay = () => {
+    console.log('[MainScreen] renderFeedbackOverlay called, status:', state.status, 'feedback:', state.currentFeedback);
     if (state.status !== 'feedback') return null;
 
     return (
@@ -110,6 +177,12 @@ export function MainScreen(): React.ReactElement {
     );
   };
 
+  // Determine if manual capture should be shown
+  const showManualCapture =
+    state.isSessionActive &&
+    (state.status === 'ready' || state.status === 'detecting') &&
+    !cameraRef.current?.isRecording;
+
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar style="light" />
@@ -117,6 +190,7 @@ export function MainScreen(): React.ReactElement {
       {/* Camera Preview */}
       <View style={styles.cameraContainer}>
         <CameraPreview
+          ref={cameraRef}
           onRecordingComplete={handleRecordingComplete}
           isSessionActive={state.isSessionActive}
         />
@@ -126,8 +200,14 @@ export function MainScreen(): React.ReactElement {
           <StatusBadge status={state.status} />
         </View>
 
-        {/* Manual Capture Button (for testing) */}
-        {state.isSessionActive && state.status === 'ready' && (
+        {/* Swing Detected Indicator */}
+        <SwingDetectedIndicator
+          visible={showSwingDetected || state.status === 'recording'}
+          message={state.status === 'recording' ? 'Recording...' : 'Swing Detected!'}
+        />
+
+        {/* Manual Capture Button (fallback) */}
+        {showManualCapture && (
           <View style={styles.captureOverlay}>
             <TouchableOpacity
               style={styles.captureButton}
@@ -135,6 +215,9 @@ export function MainScreen(): React.ReactElement {
             >
               <Text style={styles.captureButtonText}>Capture Swing</Text>
             </TouchableOpacity>
+            <Text style={styles.captureHint}>
+              Tap to manually capture, or swing to auto-detect
+            </Text>
           </View>
         )}
 
@@ -146,7 +229,7 @@ export function MainScreen(): React.ReactElement {
       </View>
 
       {/* Bottom Section */}
-      <View style={styles.bottomSection}>
+      <View style={[styles.bottomSection, state.status === 'feedback' && styles.bottomSectionFeedback]}>
         {/* Feedback Display (when showing feedback) */}
         {state.status === 'feedback' ? (
           renderFeedbackOverlay()
@@ -161,7 +244,9 @@ export function MainScreen(): React.ReactElement {
               ) : (
                 <Text style={styles.placeholderText}>
                   {state.isSessionActive
-                    ? 'Tap "Capture Swing" or wait for auto-detection'
+                    ? state.status === 'detecting'
+                      ? 'Waiting for swing motion...'
+                      : 'Tap "Capture Swing" or swing to auto-detect'
                     : 'Start a session to begin analyzing your swing'}
                 </Text>
               )}
@@ -215,6 +300,12 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     fontSize: 16,
     fontWeight: '600',
+  },
+  captureHint: {
+    color: COLORS.textSecondary,
+    fontSize: 12,
+    marginTop: 8,
+    textAlign: 'center',
   },
   overlay: {
     ...StyleSheet.absoluteFillObject,
@@ -283,6 +374,10 @@ const styles = StyleSheet.create({
   bottomSection: {
     padding: 16,
     paddingBottom: 24,
+  },
+  bottomSectionFeedback: {
+    flex: 1,
+    maxHeight: '50%',
   },
   feedbackOverlay: {
     flex: 1,

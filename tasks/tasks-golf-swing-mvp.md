@@ -86,16 +86,16 @@ Update the file after completing each sub-task, not just after completing an ent
   - [x] 2.7 Add camera flip functionality (front/back) with back camera as default
   - [x] 2.8 Write unit tests for useCamera hook and video utilities
 
-- [ ] 3.0 Swing Detection System
-  - [ ] 3.1 Create `src/hooks/useSwingDetection.ts` hook using expo-sensors accelerometer/gyroscope
-  - [ ] 3.2 Implement swing start detection algorithm (detect backswing initiation based on motion threshold)
-  - [ ] 3.3 Implement swing end detection algorithm (detect follow-through completion when motion settles)
-  - [ ] 3.4 Add configurable sensitivity thresholds for swing detection tuning
-  - [ ] 3.5 Implement a cooldown period between swing detections to prevent false positives
-  - [ ] 3.6 Create manual "Capture Swing" button as fallback when auto-detection fails
-  - [ ] 3.7 Add visual feedback when swing is detected ("Swing Detected!" indicator)
-  - [ ] 3.8 Integrate swing detection with video recording (auto-start/stop recording around swing)
-  - [ ] 3.9 Write unit tests for swing detection logic
+- [x] 3.0 Swing Detection System
+  - [x] 3.1 Create `src/hooks/useSwingDetection.ts` hook using expo-sensors accelerometer/gyroscope
+  - [x] 3.2 Implement swing start detection algorithm (detect backswing initiation based on motion threshold)
+  - [x] 3.3 Implement swing end detection algorithm (detect follow-through completion when motion settles)
+  - [x] 3.4 Add configurable sensitivity thresholds for swing detection tuning
+  - [x] 3.5 Implement a cooldown period between swing detections to prevent false positives
+  - [x] 3.6 Create manual "Capture Swing" button as fallback when auto-detection fails
+  - [x] 3.7 Add visual feedback when swing is detected ("Swing Detected!" indicator)
+  - [x] 3.8 Integrate swing detection with video recording (auto-start/stop recording around swing)
+  - [x] 3.9 Write unit tests for swing detection logic
 
 - [x] 4.0 MCP Server Development (Gemini Video API Integration)
   - [x] 4.1 Create `server/src/index.ts` with MCP server initialization and configuration
