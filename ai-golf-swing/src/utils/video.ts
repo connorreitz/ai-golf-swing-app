@@ -1,4 +1,4 @@
-import { readAsStringAsync, getInfoAsync, deleteAsync } from 'expo-file-system';
+import { readAsStringAsync, getInfoAsync, deleteAsync } from 'expo-file-system/legacy';
 
 /**
  * Convert a video file to base64 string

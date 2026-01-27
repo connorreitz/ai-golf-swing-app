@@ -37,6 +37,7 @@ const initialState: SessionState = {
 // Reducer implementing state machine:
 // Idle → Ready → Detecting → Recording → Analyzing → Feedback → Ready
 function sessionReducer(state: SessionState, action: SessionAction): SessionState {
+  console.log('[SessionReducer] Action:', action.type, 'Current status:', state.status);
   switch (action.type) {
     case 'START_SESSION':
       return {

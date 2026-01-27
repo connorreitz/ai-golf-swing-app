@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useImperativeHandle, forwardRef } from 'react';
 import { StyleSheet, View, Text, TouchableOpacity } from 'react-native';
 import { CameraView } from 'expo-camera';
 import { useCamera, RecordingResult } from '../hooks/useCamera';
@@ -9,113 +9,142 @@ interface CameraPreviewProps {
   isSessionActive?: boolean;
 }
 
-export function CameraPreview({
-  onRecordingComplete,
-  isSessionActive = false
-}: CameraPreviewProps): React.ReactElement {
-  const {
-    cameraState,
-    cameraRef,
-    requestPermission,
-    startRecording,
-    stopRecording,
-    flipCamera,
-    onCameraReady,
-    permissionError,
-  } = useCamera();
-
-  // Request permission on mount
-  useEffect(() => {
-    if (cameraState.hasPermission === null) {
-      requestPermission();
-    }
-  }, [cameraState.hasPermission, requestPermission]);
-
-  // Handle recording toggle
-  const handleRecordPress = async () => {
-    if (cameraState.isRecording) {
-      stopRecording();
-    } else if (onRecordingComplete) {
-      await startRecording(onRecordingComplete);
-    }
-  };
-
-  // Permission not yet determined
-  if (cameraState.hasPermission === null) {
-    return (
-      <View style={styles.container}>
-        <View style={styles.messageContainer}>
-          <Text style={styles.messageText}>Requesting camera permission...</Text>
-        </View>
-      </View>
-    );
-  }
-
-  // Permission denied
-  if (cameraState.hasPermission === false) {
-    return (
-      <View style={styles.container}>
-        <View style={styles.messageContainer}>
-          <Text style={styles.errorText}>{permissionError}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={requestPermission}>
-            <Text style={styles.retryButtonText}>Request Permission</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    );
-  }
-
-  return (
-    <View style={styles.container}>
-      <CameraView
-        ref={cameraRef}
-        style={styles.camera}
-        facing={cameraState.cameraType}
-        mode="video"
-        onCameraReady={onCameraReady}
-      >
-        {/* Recording indicator */}
-        {cameraState.isRecording && (
-          <View style={styles.recordingIndicator}>
-            <View style={styles.recordingDot} />
-            <Text style={styles.recordingText}>REC</Text>
-          </View>
-        )}
-
-        {/* Camera controls overlay */}
-        <View style={styles.controlsOverlay}>
-          {/* Flip camera button */}
-          <TouchableOpacity
-            style={styles.flipButton}
-            onPress={flipCamera}
-            disabled={cameraState.isRecording}
-          >
-            <Text style={styles.flipButtonText}>⟲</Text>
-          </TouchableOpacity>
-
-          {/* Record button */}
-          {isSessionActive && (
-            <TouchableOpacity
-              style={[
-                styles.recordButton,
-                cameraState.isRecording && styles.recordButtonActive,
-              ]}
-              onPress={handleRecordPress}
-              disabled={!cameraState.isReady}
-            >
-              <View
-                style={[
-                  styles.recordButtonInner,
-                  cameraState.isRecording && styles.recordButtonInnerActive,
-                ]}
-              />
-            </TouchableOpacity>
-          )}
-        </View>
-      </CameraView>
-    </View>
-  );
+export interface CameraPreviewRef {
+  startRecording: () => Promise<void>;
+  stopRecording: () => void;
+  isRecording: boolean;
+  isReady: boolean;
 }
+
+export const CameraPreview = forwardRef<CameraPreviewRef, CameraPreviewProps>(
+  function CameraPreview(
+    { onRecordingComplete, isSessionActive = false },
+    ref
+  ): React.ReactElement {
+    const {
+      cameraState,
+      cameraRef,
+      requestPermission,
+      startRecording,
+      stopRecording,
+      flipCamera,
+      onCameraReady,
+      permissionError,
+    } = useCamera();
+
+    // Expose imperative methods via ref
+    useImperativeHandle(
+      ref,
+      () => ({
+        startRecording: async () => {
+          if (onRecordingComplete && !cameraState.isRecording) {
+            await startRecording(onRecordingComplete);
+          }
+        },
+        stopRecording: () => {
+          if (cameraState.isRecording) {
+            stopRecording();
+          }
+        },
+        isRecording: cameraState.isRecording,
+        isReady: cameraState.isReady,
+      }),
+      [cameraState.isRecording, cameraState.isReady, startRecording, stopRecording, onRecordingComplete]
+    );
+
+    // Request permission on mount
+    useEffect(() => {
+      if (cameraState.hasPermission === null) {
+        requestPermission();
+      }
+    }, [cameraState.hasPermission, requestPermission]);
+
+    // Handle recording toggle (for manual button press)
+    const handleRecordPress = async () => {
+      if (cameraState.isRecording) {
+        stopRecording();
+      } else if (onRecordingComplete) {
+        await startRecording(onRecordingComplete);
+      }
+    };
+
+    // Permission not yet determined
+    if (cameraState.hasPermission === null) {
+      return (
+        <View style={styles.container}>
+          <View style={styles.messageContainer}>
+            <Text style={styles.messageText}>Requesting camera permission...</Text>
+          </View>
+        </View>
+      );
+    }
+
+    // Permission denied
+    if (cameraState.hasPermission === false) {
+      return (
+        <View style={styles.container}>
+          <View style={styles.messageContainer}>
+            <Text style={styles.errorText}>{permissionError}</Text>
+            <TouchableOpacity style={styles.retryButton} onPress={requestPermission}>
+              <Text style={styles.retryButtonText}>Request Permission</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      );
+    }
+
+    return (
+      <View style={styles.container}>
+        <CameraView
+          ref={cameraRef}
+          style={styles.camera}
+          facing={cameraState.cameraType}
+          mode="video"
+          onCameraReady={onCameraReady}
+        >
+          {/* Recording indicator */}
+          {cameraState.isRecording && (
+            <View style={styles.recordingIndicator}>
+              <View style={styles.recordingDot} />
+              <Text style={styles.recordingText}>REC</Text>
+            </View>
+          )}
+
+          {/* Camera controls overlay */}
+          <View style={styles.controlsOverlay}>
+            {/* Flip camera button */}
+            <TouchableOpacity
+              style={styles.flipButton}
+              onPress={flipCamera}
+              disabled={cameraState.isRecording}
+            >
+              <Text style={styles.flipButtonText}>⟲</Text>
+            </TouchableOpacity>
+
+            {/* Record button */}
+            {isSessionActive && (
+              <TouchableOpacity
+                style={[
+                  styles.recordButton,
+                  cameraState.isRecording && styles.recordButtonActive,
+                ]}
+                onPress={handleRecordPress}
+                disabled={!cameraState.isReady}
+              >
+                <View
+                  style={[
+                    styles.recordButtonInner,
+                    cameraState.isRecording && styles.recordButtonInnerActive,
+                  ]}
+                />
+              </TouchableOpacity>
+            )}
+          </View>
+        </CameraView>
+      </View>
+    );
+  }
+);
 
 const styles = StyleSheet.create({
   container: {

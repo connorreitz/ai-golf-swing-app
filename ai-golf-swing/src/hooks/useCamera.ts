@@ -69,9 +69,11 @@ export function useCamera(): UseCameraReturn {
       recordingStartTime.current = Date.now();
 
       // recordAsync returns a promise that resolves when recording stops
+      console.log('[useCamera] Starting recordAsync...');
       const video = await cameraRef.current.recordAsync({
         maxDuration: VIDEO_CONFIG.maxDurationSeconds,
       });
+      console.log('[useCamera] recordAsync resolved:', video);
 
       const duration = recordingStartTime.current
         ? Date.now() - recordingStartTime.current
@@ -81,12 +83,16 @@ export function useCamera(): UseCameraReturn {
       recordingStartTime.current = null;
 
       if (video?.uri) {
+        console.log('[useCamera] Calling onRecordingComplete with uri:', video.uri);
         onRecordingComplete({
           uri: video.uri,
           duration,
         });
+      } else {
+        console.warn('[useCamera] No video URI returned from recordAsync');
       }
     } catch (error) {
+      console.error('[useCamera] Recording error:', error);
       setIsRecording(false);
       recordingStartTime.current = null;
       throw error;
